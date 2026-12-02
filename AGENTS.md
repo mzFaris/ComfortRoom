@@ -5,18 +5,11 @@ Single-file ESP32/Arduino firmware (`ComfortRoom.ino`): DHT11 temperature/humidi
 ## Build and verify
 
 - No tests, lint config, or CI. Compiling is the only verification step.
-- One-time setup. `ESP32_WiFi_Connect` includes `AsyncTCP.h`/`ESPAsyncWebServer.h`, so both are required even though the sketch doesn't use them directly:
-  ```sh
-  arduino-cli core install esp32:esp32
-  arduino-cli lib install "DHT sensor library" "ESP32_WiFi_Connect" "PubSubClient" \
-    "ESP Async WebServer" "Async TCP"
-  ```
+- The dev environment is [devenv](https://devenv.sh) (`devenv.nix`/`devenv.yaml`); `devenv shell` (or direnv via `.envrc`) provides `arduino-cli` and `python3`. Setup is explicit: `devenv tasks run comfortroom:install` bootstraps arduino-cli config, `esp32:esp32@3.3.12`, and the pinned libraries into `.arduino/` (gitignored). Tasks never run automatically.
+- `ESP32_WiFi_Connect` includes `AsyncTCP.h`/`ESPAsyncWebServer.h`, so the `"ESP Async WebServer"` and `"Async TCP"` libraries are required even though the sketch doesn't use them directly.
 - Install the `ESP32Async` forks named `"ESP Async WebServer"` and `"Async TCP"`, not the similarly named `"ESPAsyncWebServer"`/`"AsyncTCP"` packages: the latter (3.1.0/1.1.4) fail on esp32 core 3.x with `mbedtls_md5_*_ret` errors. If those old packages are already installed, uninstall them first (`arduino-cli lib uninstall "ESPAsyncWebServer" "AsyncTCP"`).
 - Verified with esp32 core 3.3.12, ESP Async WebServer 3.12.1, Async TCP 3.6.1; the sketch already uses ~78% of the default 1.3 MB flash partition, so watch size when adding libraries.
-- Compile from the repo root (the directory name must match `ComfortRoom.ino`):
-  ```sh
-  arduino-cli compile --fqbn esp32:esp32:esp32 --build-path build .
-  ```
+- Build with `devenv tasks run comfortroom:compile` (equivalent to `arduino-cli compile --fqbn esp32:esp32:esp32 --build-path build .`). Tasks run from the repo root automatically.
 - The broker host is hardcoded via `MQTT_SERVER` near the top of `ComfortRoom.ino` (default `192.168.1.100`); edit that literal instead of passing build flags. A runtime `control/broker` change persists in NVS and overrides it.
 - `build/` is generated and gitignored; never edit it, and delete it for a clean rebuild.
 

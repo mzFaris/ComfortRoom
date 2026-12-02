@@ -8,11 +8,14 @@ reporting over MQTT.
 - An ESP32 board, USB cable, and (usually) membership in the `dialout` group
   for `/dev/ttyUSB0` / `/dev/ttyACM0`.
 - [Nix](https://nixos.org) with flakes enabled (`experimental-features =
-  "nix-command flakes"`). The dev shell provides `arduino-cli` and `python3`
-  from nixpkgs-unstable.
-- The first `nix develop` installs the ESP32 core (`esp32:esp32@3.3.12`) and
-  the required libraries. This downloads roughly 1 GB into `.arduino/`
-  (gitignored), so it takes a while; later entries to the shell are instant.
+  "nix-command flakes"`).
+- [devenv](https://devenv.sh/getting-started/). The environment provides
+  `arduino-cli` and `python3` from nixpkgs.
+- Optional: [direnv](https://direnv.net) with the `use devenv` hook to
+  activate the environment automatically; otherwise run `devenv shell`.
+- The ESP32 core and libraries are installed on demand by the
+  `comfortroom:install` task into `.arduino/` (gitignored); the first run
+  downloads roughly 1 GB.
 
 <details>
 <summary>Without Nix</summary>
@@ -30,27 +33,47 @@ arduino-cli lib install "DHT sensor library@1.4.7" "ESP32_WiFi_Connect@1.3.2" \
 
 </details>
 
-## Compile
+## Install the toolchain
 
-From the repository root (the directory name must match `ComfortRoom.ino`):
+Once per checkout (skipped steps are cheap on later runs):
 
 ```sh
-nix develop
-arduino-cli compile --fqbn esp32:esp32:esp32 --build-path build .
+devenv tasks run comfortroom:install
 ```
 
-The images are written to `build/` (e.g. `ComfortRoom.ino.bin`). Delete
-`build/` for a clean rebuild.
+This installs `esp32:esp32@3.3.12` and the required libraries into
+`.arduino/` (gitignored). Tasks are not run automatically when the shell
+starts.
+
+## Compile
+
+Tasks run from the project root (the directory name must match
+`ComfortRoom.ino`):
+
+```sh
+devenv tasks run comfortroom:compile
+```
+
+This runs `arduino-cli compile --fqbn esp32:esp32:esp32 --build-path build .`
+from the project root. The images are written to `build/` (e.g.
+`ComfortRoom.ino.bin`). Delete `build/` for a clean rebuild.
 
 ## Upload
 
-With the board connected:
+With the board connected, find the port:
 
 ```sh
-nix develop
-arduino-cli board list                 # find the port, e.g. /dev/ttyUSB0
-arduino-cli upload -p /dev/ttyUSB0 --fqbn esp32:esp32:esp32 --build-path build .
+devenv shell -- arduino-cli board list
 ```
 
-Replace `/dev/ttyUSB0` with the port reported by `arduino-cli board list`;
-some boards show up as `/dev/ttyACM0`.
+Then upload (defaults to `/dev/ttyUSB0`):
+
+```sh
+devenv tasks run comfortroom:upload
+```
+
+Override the port with `ARDUINO_UPLOAD_PORT`:
+
+```sh
+ARDUINO_UPLOAD_PORT=/dev/ttyACM0 devenv tasks run comfortroom:upload
+```

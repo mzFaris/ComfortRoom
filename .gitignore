@@ -1,2 +1,10 @@
 build
 .arduino/
+
+# devenv
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+
+# direnv
+.direnv
